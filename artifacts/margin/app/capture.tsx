@@ -36,6 +36,14 @@ for (let i = 0; i < B64_CHARS.length; i++) {
   B64_MAP[B64_CHARS.charCodeAt(i)] = i;
 }
 
+// ── Pre-computed Base64 map for fast decoding ─────────────
+
+const B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const B64_MAP = new Uint8Array(256);
+for (let i = 0; i < B64_CHARS.length; i++) {
+  B64_MAP[B64_CHARS.charCodeAt(i)] = i;
+}
+
 // ── Types ─────────────────────────────────────────────────
 
 type ScreenState = "permission" | "viewfinder" | "crop" | "preview" | "uploading" | "batch_uploading";
