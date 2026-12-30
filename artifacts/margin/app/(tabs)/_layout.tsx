@@ -72,7 +72,7 @@ export default function TabLayout() {
   return (
     <Tabs
       screenListeners={{
-        tabPress: (e) => {
+        tabPress: (e: { target?: string }) => {
           logEvent("TabBar", "PRESS_TAB", { target: e.target?.split("-")[0] });
         },
       }}
@@ -121,7 +121,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "Library",
-          tabBarIcon: ({ color }) => (
+          tabBarIcon: ({ color }: { color: string }) => (
             <Feather name="book" size={20} color={color} />
           ),
         }}
@@ -130,7 +130,7 @@ export default function TabLayout() {
         name="search"
         options={{
           title: "Search",
-          tabBarIcon: ({ color }) => (
+          tabBarIcon: ({ color }: { color: string }) => (
             <Feather name="search" size={20} color={color} />
           ),
         }}
@@ -139,7 +139,7 @@ export default function TabLayout() {
         name="review"
         options={{
           title: "Review",
-          tabBarIcon: ({ color }) => (
+          tabBarIcon: ({ color }: { color: string }) => (
             <View>
               <Feather name="star" size={20} color={color} />
               {hasReview && (
@@ -165,7 +165,7 @@ export default function TabLayout() {
         name="feed"
         options={{
           title: "Feed",
-          tabBarIcon: ({ color }) => (
+          tabBarIcon: ({ color }: { color: string }) => (
             <Feather name="users" size={20} color={color} />
           ),
         }}
@@ -174,7 +174,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) => (
+          tabBarIcon: ({ color }: { color: string }) => (
             <Feather name="user" size={20} color={color} />
           ),
         }}

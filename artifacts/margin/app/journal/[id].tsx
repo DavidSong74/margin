@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, router, useLocalSearchParams } from "expo-router";
-import { decode } from "base64-arraybuffer";
+import { uploadNativeFile } from "@/lib/upload";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -202,7 +202,7 @@ const PageItem = React.memo(function PageItem({
               )}
             </ScrollView>
 
-          /* ── Edit mode ─────────────────────────── */
+            /* ── Edit mode ─────────────────────────── */
           ) : editMode ? (
             <ScrollView
               contentContainerStyle={styles.scrollPad}
@@ -228,7 +228,7 @@ const PageItem = React.memo(function PageItem({
               />
             </ScrollView>
 
-          /* ── Transcription read view ───────────── */
+            /* ── Transcription read view ───────────── */
           ) : (
             <ScrollView
               contentContainerStyle={styles.scrollPad}
@@ -259,7 +259,7 @@ const PageItem = React.memo(function PageItem({
 
               {/* Transcription status indicators */}
               {page.transcriptionStatus === "pending" ||
-              page.transcriptionStatus === "processing" ? (
+                page.transcriptionStatus === "processing" ? (
                 <View style={styles.transcribingWrap}>
                   <ActivityIndicator
                     size="small"
@@ -539,7 +539,7 @@ export default function JournalReaderScreen() {
     }
 
     checkPrivacy();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [journalId]);
 
   // ── Persist last-read page ───────────────────────────────────
@@ -584,12 +584,12 @@ export default function JournalReaderScreen() {
             prev.map((p) =>
               p.id === row.id
                 ? {
-                    ...p,
-                    transcriptionText: row.transcription_text,
-                    transcriptionStatus: row.transcription_status,
-                    pendingCorrections: row.pending_corrections ?? [],
-                    correctionCount: row.correction_count ?? 0,
-                  }
+                  ...p,
+                  transcriptionText: row.transcription_text,
+                  transcriptionStatus: row.transcription_status,
+                  pendingCorrections: row.pending_corrections ?? [],
+                  correctionCount: row.correction_count ?? 0,
+                }
                 : p
             )
           );
@@ -909,19 +909,12 @@ export default function JournalReaderScreen() {
       );
 
       try {
-        const base64 = await FileSystem.readAsStringAsync(croppedUri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-
         // Upload to a new path (storage RLS only allows INSERT, not UPDATE)
         const dir = imagePath.substring(0, imagePath.lastIndexOf("/") + 1);
         const newImagePath = `${dir}cropped_${Date.now()}.jpg`;
 
-        const { error: uploadErr } = await supabase.storage
-          .from("journal_pages")
-          .upload(newImagePath, decode(base64), { contentType: "image/jpeg" });
-
-        if (uploadErr) throw uploadErr;
+        // Stream the cropped file natively — avoids a large base64 string in JS heap.
+        await uploadNativeFile("journal_pages", newImagePath, croppedUri);
 
         const { data: signed } = await supabase.storage
           .from("journal_pages")
@@ -947,15 +940,15 @@ export default function JournalReaderScreen() {
           prev.map((p) =>
             p.id === pageId
               ? {
-                  ...p,
-                  originalImagePath: p.originalImagePath ?? p.imagePath,
-                  imagePath: newImagePath,
-                  signedImageUrl: signed?.signedUrl ?? p.signedImageUrl,
-                  transcriptionText: null,
-                  transcriptionStatus: "pending",
-                  pendingCorrections: [],
-                  correctionCount: 0,
-                }
+                ...p,
+                originalImagePath: p.originalImagePath ?? p.imagePath,
+                imagePath: newImagePath,
+                signedImageUrl: signed?.signedUrl ?? p.signedImageUrl,
+                transcriptionText: null,
+                transcriptionStatus: "pending",
+                pendingCorrections: [],
+                correctionCount: 0,
+              }
               : p
           )
         );
@@ -1022,15 +1015,15 @@ export default function JournalReaderScreen() {
               prev.map((p) =>
                 p.id === pageId
                   ? {
-                      ...p,
-                      imagePath: page.originalImagePath!,
-                      originalImagePath: null,
-                      signedImageUrl: signed?.signedUrl ?? p.signedImageUrl,
-                      transcriptionText: null,
-                      transcriptionStatus: "pending",
-                      pendingCorrections: [],
-                      correctionCount: 0,
-                    }
+                    ...p,
+                    imagePath: page.originalImagePath!,
+                    originalImagePath: null,
+                    signedImageUrl: signed?.signedUrl ?? p.signedImageUrl,
+                    transcriptionText: null,
+                    transcriptionStatus: "pending",
+                    pendingCorrections: [],
+                    correctionCount: 0,
+                  }
                   : p
               )
             );
@@ -1069,15 +1062,15 @@ export default function JournalReaderScreen() {
     Alert.alert("Share", undefined, [
       ...(page?.transcriptionText
         ? [
-            {
-              text: "Share transcription text",
-              onPress: () =>
-                Share.share({
-                  message: page.transcriptionText!,
-                  title: `${title} — Page ${page.pageNumber}`,
-                }),
-            },
-          ]
+          {
+            text: "Share transcription text",
+            onPress: () =>
+              Share.share({
+                message: page.transcriptionText!,
+                title: `${title} — Page ${page.pageNumber}`,
+              }),
+          },
+        ]
         : []),
       {
         text: "Share to Feed",
@@ -2328,7 +2321,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalSheet: {

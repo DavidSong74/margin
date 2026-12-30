@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "08a761c1-df5d-41f7-8e7b-083886271b15"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.davidsong74.workspace",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}

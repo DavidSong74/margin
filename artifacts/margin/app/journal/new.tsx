@@ -1,9 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
-import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { decode } from "base64-arraybuffer";
+import { uploadNativeFile } from "@/lib/upload";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -91,17 +90,9 @@ export default function NewJournalScreen() {
       let coverImagePath: string | null = null;
 
       if (coverIsPhoto && photoCoverUri) {
-        const base64 = await FileSystem.readAsStringAsync(photoCoverUri, {
-          encoding: "base64",
-        });
         const storagePath = `${user.id}/${journalId}/cover.jpg`;
-        const { error: uploadError } = await supabase.storage
-          .from("covers")
-          .upload(storagePath, decode(base64), {
-            contentType: "image/jpeg",
-            upsert: false,
-          });
-        if (uploadError) throw uploadError;
+        // Stream the cover photo natively to avoid loading it into JS memory.
+        await uploadNativeFile("covers", storagePath, photoCoverUri);
         coverImagePath = storagePath;
       }
 

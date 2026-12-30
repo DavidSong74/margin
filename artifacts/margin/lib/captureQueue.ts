@@ -5,9 +5,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImageManipulator from "expo-image-manipulator";
-import { decode } from "base64-arraybuffer";
-
 import { supabase } from "@/lib/supabase";
+import { uploadNativeFile } from "@/lib/upload";
 
 const QUEUE_KEY = "margin:captureQueue";
 
@@ -57,20 +56,9 @@ async function uploadQueuedItem(
     { compress: 0.3, format: ImageManipulator.SaveFormat.JPEG },
   );
 
-  const imageBase64 = await FileSystem.readAsStringAsync(item.uri, {
-    encoding: "base64",
-  });
-  const { error: imageErr } = await supabase.storage
-    .from("journal_pages")
-    .upload(imagePath, decode(imageBase64), { contentType: "image/jpeg" });
-  if (imageErr) throw imageErr;
-
-  const thumbBase64 = await FileSystem.readAsStringAsync(thumbnail.uri, {
-    encoding: "base64",
-  });
-  await supabase.storage
-    .from("journal_pages")
-    .upload(thumbPath, decode(thumbBase64), { contentType: "image/jpeg" });
+  // Stream files natively — avoids loading image bytes into the JS heap.
+  await uploadNativeFile("journal_pages", imagePath, item.uri);
+  await uploadNativeFile("journal_pages", thumbPath, thumbnail.uri);
 
   // Clean up temporary thumbnail file from local cache
   FileSystem.deleteAsync(thumbnail.uri, { idempotent: true }).catch(() => {});

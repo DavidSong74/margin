@@ -104,7 +104,7 @@ export default function SearchScreen() {
   const [searched, setSearched] = useState(false); // true after first search fires
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const pt = Platform.OS === "web" ? 67 : insets.top;
   const pb = Platform.OS === "web" ? 34 : insets.bottom;
