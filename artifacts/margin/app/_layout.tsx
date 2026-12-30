@@ -233,6 +233,7 @@ export default function RootLayout() {
             console.error(`[CRASH][ErrorBoundary] ${error.message}`, stackTrace);
           }}>
           <QueryClientProvider client={queryClient}>
+            {/* @ts-expect-error RNGH 3.3.0 / RN 0.88 PropsWithChildren typing mismatch */}
             <GestureHandlerRootView style={{ flex: 1 }}>
               <AppLockGate>
                 <RootLayoutNav

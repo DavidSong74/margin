@@ -20,7 +20,7 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { decode } from "base64-arraybuffer";
+import { uploadNativeFile } from "@/lib/upload";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CropEditor } from "@/components/CropEditor";
@@ -219,16 +219,10 @@ export default function CaptureScreen() {
       { compress: 0.3, format: ImageManipulator.SaveFormat.JPEG },
     );
 
-    const imageBase64 = await FileSystem.readAsStringAsync(uri, { encoding: "base64" });
-    const { error: imageErr } = await supabase.storage
-      .from("journal_pages")
-      .upload(imagePath, decode(imageBase64), { contentType: "image/jpeg" });
-    if (imageErr) throw imageErr;
-
-    const thumbBase64 = await FileSystem.readAsStringAsync(thumbnail.uri, { encoding: "base64" });
-    await supabase.storage
-      .from("journal_pages")
-      .upload(thumbPath, decode(thumbBase64), { contentType: "image/jpeg" });
+    // Stream files natively — avoids loading image bytes into the JS heap
+    // which was the primary cause of OOM crashes during batch uploads.
+    await uploadNativeFile("journal_pages", imagePath, uri);
+    await uploadNativeFile("journal_pages", thumbPath, thumbnail.uri);
 
     // Clean up temporary thumbnail file from device storage
     FileSystem.deleteAsync(thumbnail.uri, { idempotent: true }).catch(() => {});

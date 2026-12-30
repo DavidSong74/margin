@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { logEvent } from "@/lib/eventLogger";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { decode } from "base64-arraybuffer";
+import { uploadNativeFile } from "@/lib/upload";
 import { useFocusEffect, router } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -338,7 +338,7 @@ function DraggableItem({
         console.error("[Library] Error navigating to new journal:", err);
       }
     };
-    
+
     const animStyle = useAnimatedStyle(() => ({
       transform: [
         { translateX: withSpring(targetPosition.value.x) },
@@ -539,29 +539,29 @@ function DraggableGrid({
         onScroll={scrollHandler}
         contentContainerStyle={{ paddingBottom: pb }}
       >
-          {ListHeader}
-          <View style={{ height: gridH, position: "relative" }}>
-            {internalItems.map((item, index) => {
-              const id = item.type === "new" ? "new" : item.journal.id;
-              return (
-                <DraggableItem
-                  key={id}
-                  item={item}
-                  id={id}
-                  index={index}
-                  positions={positions}
-                  itemsLength={itemsLength}
-                  cardW={cardW}
-                  cardH={cardH}
-                  marginH={marginH}
-                  colors={colors}
-                  onDragEnd={handleDragEnd}
-                  onMenuPress={onMenuPress}
-                />
-              );
-            })}
-          </View>
-        </Animated.ScrollView>
+        {ListHeader}
+        <View style={{ height: gridH, position: "relative" }}>
+          {internalItems.map((item, index) => {
+            const id = item.type === "new" ? "new" : item.journal.id;
+            return (
+              <DraggableItem
+                key={id}
+                item={item}
+                id={id}
+                index={index}
+                positions={positions}
+                itemsLength={itemsLength}
+                cardW={cardW}
+                cardH={cardH}
+                marginH={marginH}
+                colors={colors}
+                onDragEnd={handleDragEnd}
+                onMenuPress={onMenuPress}
+              />
+            );
+          })}
+        </View>
+      </Animated.ScrollView>
     </>
   );
 }
@@ -806,17 +806,9 @@ export default function LibraryScreen() {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) throw new Error("Not authenticated");
 
-        const FileSystem = await import("expo-file-system/legacy");
-        const base64 = await FileSystem.readAsStringAsync(result.assets[0].uri, { encoding: "base64" });
         const storagePath = `${session.user.id}/${menuJournal.id}/cover.jpg`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("covers")
-          .upload(storagePath, decode(base64), {
-            contentType: "image/jpeg",
-            upsert: true,
-          });
-        if (uploadError) throw uploadError;
+        // Stream the cover photo natively to avoid loading it into JS memory.
+        await uploadNativeFile("covers", storagePath, result.assets[0].uri, "image/jpeg", true);
 
         await supabase.from("journals").update({
           cover_style: "image",
@@ -1353,7 +1345,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   imageScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(30,20,10,0.35)",
     zIndex: 1,
   },
@@ -1464,7 +1456,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sheetBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   sheetRoot: {
     position: "absolute",
